@@ -24,8 +24,8 @@
 //          Variablendefinition
 //######################################## 
 
-const tasks = document.querySelectorAll(".task");
-const taskTitles = document.querySelectorAll(".task-title");                //const = speichert etwas in einer Variable. Nicht nachträglich neu beschreibbar. "let" dürfte nachträglich im Code geändert werden.
+//const tasks = document.querySelectorAll(".task");
+//const taskTitles = document.querySelectorAll(".task-title");                //const = speichert etwas in einer Variable. Nicht nachträglich neu beschreibbar. "let" dürfte nachträglich im Code geändert werden.
                                                                             //taskTitles  = Name der Variable. Es ist ein Objekt oder eine NodeList
 
                                                                             //document = deine komplette HTML-Seite
@@ -34,12 +34,12 @@ const taskTitles = document.querySelectorAll(".task-title");                //co
 
                                                                             //Suche alle Task-Karten auf der Seite und speichere sie als Liste unter taskTitles.
 let currentTask = null; 
-let currentIndex = null;
 
 const modal = document.querySelector("#taskModal");                         //Suche das Eelment mit der id="taskModal". Die Variable modal enthält jetzt das komplette Modal HTML-Element
 const modalTitle = document.querySelector("#modalTitle");                   //Unterschied querySelector und querySelectoAll. Ohne "All" keine Liste, sondern einzelne Elemente
 const modalDate = document.querySelector("#modalDate");
 const modalLocation = document.querySelector("#modalLocation");
+const modalLink = document.querySelector("#modalLink");                     //Suche das Eingabefeld für den Link innerhalb des Modals.
 const modalClose = document.querySelector("#modalClose");
 
 const checkVisitContent = document.querySelector(".checkVisitContent");
@@ -54,8 +54,6 @@ let AnzahlCheckboxVisitDone = checkVisitDoneInner.querySelectorAll(".checkboxVis
 let AnzahlCheckboxToDoDone = checkToDoDoneInner.querySelectorAll(".checkboxToDo").length;
 const hideVisitButton = document.querySelector("#hideVisitButton");
 const hideToDoButton = document.querySelector("#hideToDoButton");
-const checklistVisits = document.querySelectorAll(".checklistVisit");
-const checklistToDos = document.querySelectorAll(".checklistToDo");
 const checkVisitScrollArea = document.querySelector(".checkVisitScrollArea");
 const checkToDoScrollArea = document.querySelector(".checkToDoScrollArea");
 
@@ -65,28 +63,149 @@ let checklistToDoArray = [];
 let mouseDownOnModalBackground = false;
 
 
-
 //########################################
 //          Gobale Functionen
 //########################################
 
-function definiereStorageKeys(index)
-{
-    const taskTitleStorageKey = "taskTitle-" + index;                       //string "taskTitle-" wird durch + mit index zu einem zusammenhängenden String zusammengesetzt. Der Index wird dabei zu Text umgebaut.
-    const taskDateStorageKey = "taskDate-" + index;                         //Die Variable wird innerhalb der Schleife definiert (lokale Variable), da für jeden Task eine gesonderte Speichervariable definiert werden soll 
-    const taskLocationStorageKey = "taskLocation-" + index;                 //storageKey = Speichername z.B. taskTitle-0                                                   
-    const taskLinkStorageKey = "taskLink-" + index;                         //Speichere den aktuellen Text dieses Tasks unter seinem eigenen Namen im Browser
-    const checkVisitStorageKey = "checkVisit-" + index;
-    const checkToDoStorageKey = "checkToDo-" + index;
+//          TASK DATEN
+//########################################
 
-    return{
-        taskTitleStorageKey,
-        taskDateStorageKey,
-        taskLocationStorageKey,
-        taskLinkStorageKey,
-        checkVisitStorageKey,
-        checkToDoStorageKey
-    };  
+function erstelleTaskDaten(id, bucketId, order, titlePlaceholder)               //A6 Übernehme die beim Funktionsaufruf übergebenen Werte.
+                                                                                    //Die Zuordnung erfolgt entsprechend der Reihenfolge der Parameter.
+                                                                                    //Beim ersten Aufruf bedeutet das:
+                                                                                    //id               = "task-life-1"
+                                                                                    //bucketId         = "bucket-life"
+                                                                                    //order            = 0
+                                                                                    //titlePlaceholder = "Halte deine Träume fest"
+{
+    return {                                                                    //A7 Erzeuge bei jedem Funktionsaufruf ein neues, eigenständiges Datenobjekt.
+                                                                                    //Ein Teil der Eigenschaften erhält die zuvor übergebenen Werte.
+                                                                                    //Die übrigen Eigenschaften erhalten festgelegte Standardwerte.
+        title: "",                                                                  //Noch keine Nutzereingabe vorhanden.
+        titlePlaceholder: titlePlaceholder,                                         //Übernehme den übergebenen Platzhaltertext.
+        id: id,                                                                     //Eindeutige Identifikation des Tasks.
+        bucketId: bucketId,                                                         //Zugehörigkeit zum jeweiligen Bucket.
+        order: order,                                                               //Sortierposition innerhalb des Buckets.
+        status: "active",                                                           //Standardstatus eines neuen Tasks.
+        date: "",                                                                   //Noch kein Datum hinterlegt.
+        location: "",                                                               //Noch kein Ort hinterlegt.
+        link: "",                                                                   //Noch kein Link hinterlegt.
+        checkVisit: [],                                                             //Erzeuge ein leeres Array für die Visit-Checkliste.
+        checkToDo: []                                                               //Erzeuge ein leeres Array für die ToDo-Checkliste.
+    };                                                                          //Gib das vollständig erzeugte Datenobjekt an die aufrufende Stelle zurück.
+                                                                                //Gedanklich wird der Funktionsaufruf durch seinen Rückgabewert ersetzt.
+                                                                                //Vergleich: addiere(2, 3) ergibt bei entsprechender Funktion den Wert 5.
+                                                                                //In unserem Fall ist der Rückgabewert ein vollständiges Datenobjekt.
+                                                                                //Rücksprung zu A5 bzw. zum jeweiligen Funktionsaufruf im Array.
+}                  
+
+function speichereAppData()                                                     //S1 Speichere sämtliche Anwendungsdaten im Local Storage.
+{
+    const appDataAlsString = JSON.stringify(appData);                               //Wandle das vollständige JavaScript-Datenobjekt appData
+                                                                                    //einschließlich aller darin enthaltenen Arrays und
+                                                                                    //Datenobjekte in eine Zeichenkette (String) um.
+                                                                                    //Der Local Storage kann ausschließlich Zeichenketten speichern.
+
+    localStorage.setItem("lymData", appDataAlsString);                              //Speichere die erzeugte Zeichenkette unter dem Schlüssel "lymData".
+                                                                                    //Existiert der Schlüssel noch nicht, wird er neu angelegt.
+                                                                                    //Existiert er bereits, wird sein bisheriger Inhalt überschrieben.
+}
+
+function findeTaskArrayObjekt(taskDOM)
+{
+    const taskId = taskDOM.dataset.taskId;                                  //Lese die eindeutige ID des übergebenen Tasks aus dem HTML aus.
+                                                                                //Beispiel: data-task-id="task-life-2" ==> taskId = "task-life-2"
+
+    const gefundenesTaskArrayObjekt = appData.tasks.find(                       //Durchsuche das in appData enthaltene Task-Array nach dem passenden Datenobjekt.
+        function(aktuellesTaskArrayObjekt)                                      //Bei jedem Durchlauf wird automatisch das nächste Datenobjekt
+                                                                                //aus dem taskArray an aktuellesTaskArrayObjekt übergeben.
+                                                                                //Also zunächst taskArray[0], dann taskArray[1], usw.
+        {
+            return aktuellesTaskArrayObjekt.id === taskId;                  //Vergleiche die ID des aktuellen Datenobjekts mit der gesuchten ID.
+                                                                                //return gibt entweder true oder false an .find() zurück.
+        }
+);                                                                          //Bei false wird weitergesucht, bei true wird die Suche beendet.
+                                                                                //.find() gibt das vollständige gefundene Datenobjekt zurück.
+                                                                                //Wird kein Objekt gefunden, gibt .find() undefined zurück.
+
+                                                                            //!!!!WICHTIG: Es wird keine Kopie des Datenobjekts erzeugt.
+                                                                                //Es wird eine Referenz auf das gefundene Datenobjekt gespeichert.
+                                                                                //Beispiel: Wird das zweite Objekt gefunden, entspricht das
+                                                                                //sinngemäß: const gefundenesTaskArrayObjekt = taskArray[1];
+                                                                                //Beide verweisen auf dasselbe Objekt im Arbeitsspeicher.
+                                                                                //Daher gilt: gefundenesTaskArrayObjekt === taskArray[1]
+                                                                                //Änderungen an den Eigenschaften des gefundenen Objekts
+                                                                                //wirken sich somit unmittelbar auf das Objekt im Array aus.
+
+    return gefundenesTaskArrayObjekt;                                       //Gib die Referenz auf das gefundene Datenobjekt an die
+                                                                                //aufrufende Funktion zurück.
+                                                                                //Dort kann unmittelbar auf die Eigenschaften des ursprünglichen
+                                                                                //Datenobjekts im taskArray zugegriffen und dieses verändert werden.
+}
+
+function bereinigeLeerenTitel(titelDOM)
+{
+    if (titelDOM.textContent.trim() === "")                                 //Prüfe, ob nach Entfernung der Leerzeichen noch Text vorhanden ist.
+    {
+        titelDOM.textContent = "";                                          //Entferne sämtliche Inhalte einschließlich eventuell vorhandener <br>.
+    }                                                                       //Das Element ist jetzt tatsächlich leer und der CSS-Placeholder erscheint.
+}
+
+function erstelleUndPlatziereTask(taskArrayInhalt)                          //3. Der Parameter taskArrayInhalt erhält durch forEach() automatisch das jeweils aktuelle Datenobjekt.
+{
+    const neuerTaskDOM = erstelleTask(taskArrayInhalt);                     //4. JavaScript springt zur Funktion erstelleTask().
+                                                                            //14. neuerTaskDOM wird aus "erstelleTask()" zurückgegeben und in "neuerTaskDOM gespeichert"                                                                               
+    fuegeTaskInBucketEin(neuerTaskDOM, taskArrayInhalt.bucketId);           //15. Übergabe befülltes TaskDOM und gespeicherte Bucked-ID im aktuellen Array 
+                                                                                            
+    countdownZaehler(neuerTaskDOM);                                         //21. Wir verwenden deine bereits bestehende Funktion zur Berechnung der verbleibenden Tage.
+}   
+
+function erstelleTask(taskArrayInhalt)                                      //5. Der Parameter taskArrayInhalt erhält durch forEach() automatisch das erste Datenobjekt | erstelleTask(taskArray[0]);
+                                                                               //Diese Funktion soll ein vollständiges Datenobjekt entgegennehmen, daraus eine Task-Karte erzeugen und das fertige HTML-Element zurückgeben.
+{
+    const taskTemplate = document.querySelector("#taskTemplate");           //6. HTML-Volage auswählen | taskTemplate verweist anschließend auf das vollständige Template-Element.
+    const taskKopie = taskTemplate.content.cloneNode(true);                 //7. .content greift auf den Inhalt zwischen den Template-Tags zu.
+                                                                                //.cloneNode(true) erstellt eine vollständige Kopie dieses Inhalts einschließlich aller untergeordneten HTML-Elemente.
+                                                                                //Die Kopie befindet sich noch nicht auf der sichtbaren Webseite.
+    const neuerTaskDOM = taskKopie.querySelector(".task");                  //8. Innerhalb unserer Kopie suchen wir das Element mit der Klasse task.
+                                                                                //Unter neuerTask haben wir nun Zugriff auf die eigentliche Task-Karte einschließlich all ihrer untergeordneten Elemente.
+
+    neuerTaskDOM.dataset.taskId = taskArrayInhalt.id;                       //9. Wir lesen die ID aus dem übergebenen Datenobjekt und schreiben sie in das HTML-Element.
+                                                                                //Attribut existiert nicht → wird erzeugt.
+                                                                                //Attribut existiert bereits → dessen Wert wird überschrieben.
+                                                                                //Das ist eine wichtige Eigenschaft von dataset: Du kannst damit nicht nur vorhandene HTML-Datenattribute auslesen und verändern, sondern auch neue Datenattribute erzeugen.
+                                                                                //Genau deshalb benötigen wir data-task-id nicht innerhalb der ursprünglichen Vorlage.
+                                                                                // Die Task-ID wird bewusst nur bei der Erstellung vergeben.
+                                                                                // Sie definiert die Identität des Tasks und bleibt bei
+                                                                                // späteren Änderungen der Task-Inhalte unverändert.
+                                                                            //Jetzt existiert bereits eine neue HTML-Karte, allerdings noch außerhalb der sichtbaren Webseite.
+    uebertrageDatenInTask(neuerTaskDOM, taskArrayInhalt);                   //10. Die Funktion uebertrageDatenInTask() übernimmt die Befüllung der neuen Karte.
+                                                                                //Anschließend kehrt JavaScript zur Funktion erstelleTask() zurück.
+    return neuerTaskDOM;                                                    //13. Die fertig befüllte HTML-Karte wird an die Stelle zurückgegeben, von der aus wir erstelleTask() aufgerufen haben.
+}
+
+function uebertrageDatenInTask(neuerTaskDOM, taskArrayInhalt)               //11. Jetzt existiert bereits eine neue HTML-Karte, allerdings noch außerhalb der sichtbaren Webseite.
+{                                                                               //leere Kopie des DOM-Tasks und das Array-Datenobjekt mit den zu übertragenden Elementen
+                                                                            //12. JavaScript überträgt nun die Daten in das kopierte HTML-Element.
+    neuerTaskDOM.querySelector(".task-title").innerText = taskArrayInhalt.title;
+    neuerTaskDOM.querySelector(".task-title").dataset.placeholder = taskArrayInhalt.titlePlaceholder;
+    neuerTaskDOM.querySelector(".date span").innerText = formatiereDatumFuerAnzeige(taskArrayInhalt.date);  // 13. Funktionsspung in formatiereDatum....
+    neuerTaskDOM.querySelector(".location span").innerText = taskArrayInhalt.location;
+}
+
+
+function fuegeTaskInBucketEin(neuerTaskDOM, bucketId)                                   //16. neuerTaskDOM – Welche HTML-Karte soll eingefügt werden? 
+                                                                                            // bucketId – In welchen Bucket soll sie eingefügt werden?
+{
+    const bucketDOM = document.querySelector('[data-bucket-id="' + bucketId + '"]');    //17. Passenden Bucket suchen (= CSS gleich === JAVA SC| Wir können auch gezielt nach HTML-Attributen und deren Werten suchen:
+                                                                                            // Durch die Verwendung von + setzen wir den Suchtext dynamisch zusammen.
+                                                                                            // Ergebnis:     [data-bucket-id="bucket-life"]
+    const taskSectionDOM = bucketDOM.querySelector(".task-section");                    //18. Wir suchen jetzt nicht mehr im gesamten Dokument, sondern ausschließlich innerhalb des zuvor gefundenen Buckets.
+                                                                                            //JavaScript sucht innerhalb des gefundenen Buckets das Element mit der Klasse task-section.
+    neuerTaskDOM.classList.add(bucketDOM.dataset.taskClass);                            //19. Liest die im Ziel-Bucket unter data-task-class hinterlegte CSS-Klasse aus und FÜGT sie dem neuen Task HINZU
+                                                                                            // Dadurch übernimmt der Task die Farbgebung seines Buckets, ohne dass zwischen den Buckets unterschieden werden muss.
+    taskSectionDOM.append(neuerTaskDOM);                                                //20. Die neue Karte wird als letztes Kindelement in die Task-Section eingefügt.
+                                                                                            //Über append() wird unsere neue Task-Karte als letztes Kindelement dort eingefügt.
 }
 
 function formatiereDatumFuerAnzeige(datum)
@@ -129,48 +248,169 @@ function formatiereDatumFuerInternenSpeicher(datumIntern)
 //TASK
 //====
 
-function initialisiereTasks(task, index)
+//Der Quellcode beschreibt den Ablauf und bleibt während der Ausführung unverändert.
+//Die im Arbeitsspeicher hinterlegten Daten können sich während der Nutzung verändern.
+//Events lösen die jeweils dafür registrierten Funktionen aus.
+//Diese können bestehende Daten verändern oder neue Daten erzeugen.
+//Beim Neuladen der Seite wird der Arbeitsspeicher der Anwendung neu aufgebaut.
+//Dauerhaft benötigte Daten müssen deshalb separat gespeichert werden.
+
+
+//##### A5 bis A8 – Erstellung der Standard-Tasks #####
+
+function erstelleStandardTasks()                                                            //A5. Beginne mit der Erstellung der Standard-Tasks.
 {
-    const storageKeys = definiereStorageKeys(index);
-    const savedTaskTitle = localStorage.getItem(storageKeys.taskTitleStorageKey);       //Hole den Text von TaskTitle 0-x aus dem lokalen Speicher und weise ihn der Variable savedText zu
-    const savedTaskDate = localStorage.getItem(storageKeys.taskDateStorageKey);         //!!!!Der local Storage ist mein Schrank, taskTitle-0 der Aufkleber auf der Schublade. Sodass ich die Schublade ansprechen kann, um etwas hineinzulegen oder geziehlt wieder rauszuholen mit get/setItem
-    const savedTaskLocation = localStorage.getItem(storageKeys.taskLocationStorageKey); //Im ersten Durchlauf ist savedText noch nicht beschrieben da ich den local storage noch nicht beschrieben habe und damit ist saved Text = 0
+    return [                                                                                    //Erzeuge ein neues Array.
+                                                                                                //Die nachfolgenden Informationen sind von mir als Entwickler
+                                                                                                //fest vorgegebene Ausgangsdaten der Anwendung.
+                                                                                                //Um die einzelnen Arraypositionen zu befüllen, müssen zunächst
+                                                                                                //die nachfolgenden Funktionsaufrufe ausgeführt werden.
+                                                                                                //Der jeweilige Rückgabewert wird als Arrayelement aufgenommen.
+    erstelleTaskDaten("task-life-1", "bucket-life", 0, "Halte deine Träume fest"),              //Rufe die Funktion erstelleTaskDaten() auf.
+                                                                                                //Übergabeparameter in folgender Reihenfolge:
+                                                                                                //Task-ID, Bucket-ID, Sortierposition, Titel-Placeholder.
+                                                                                                //Sprung zu A6.
+                                                                                                //Nach Rückkehr aus A7 wird das zurückgegebene Datenobjekt
+                                                                                                //an der ersten Arrayposition aufgenommen (taskArray[0]).
+                                                                                                //Anschließend wird der nächste Funktionsaufruf ausgeführt.
+    erstelleTaskDaten("task-life-2", "bucket-life", 1, "Mehr Zeit für Wichtiges"),
+    erstelleTaskDaten("task-life-3", "bucket-life", 2, "Ein Ort von dem du träumst"),
+    erstelleTaskDaten("task-life-4", "bucket-life", 3, "Etwas Neues lernen"),
+    erstelleTaskDaten("task-life-5", "bucket-life", 4, "Bewusst leben"),
 
-    //TASK-TITLE
-    //##########
+    erstelleTaskDaten("task-year-1", "bucket-year", 0, "Jahresurlaub"),
+    erstelleTaskDaten("task-year-2", "bucket-year", 1, "Jahresurlaub"),
+    erstelleTaskDaten("task-year-3", "bucket-year", 2, "Jahresurlaub"),
+    erstelleTaskDaten("task-year-4", "bucket-year", 3, "Jahresurlaub"),
+    erstelleTaskDaten("task-year-5", "bucket-year", 4, "Jahresurlaub"),
 
-    if (savedTaskTitle !== null && savedTaskTitle.trim() !== "")            //!= null  = prüft: existiert überhaupt ein Wert? ==> null = es existiert nichts (kein Text / kein Wert gefunden).
-    {                                                                       //.trim() = entfernt Leerzeichen am Anfang und Ende. 
-        task.querySelector(".task-title").innerText = savedTaskTitle;       //taskTitle.innerText = sichtbarer Wert von taskTitle 0-x
-                                                                            //lade den Text aus dem lokalen Speicher in den sichtbaren Bereich
-    }                                                                       //Nur wenn ein gespeicherter Wert existiert und darin echter Text steckt, wird er geladen. IN allen anderen Fällen wird der Task-Titel vollständig geleert, damit der Placeholder erscheinen kann. 
-        else
+    erstelleTaskDaten("task-soon-1", "bucket-soon", 0, "Weinfest"),
+    erstelleTaskDaten("task-soon-2", "bucket-soon", 1, "Weinfest"),
+    erstelleTaskDaten("task-soon-3", "bucket-soon", 2, "Weinfest"),
+    erstelleTaskDaten("task-soon-4", "bucket-soon", 3, "Weinfest"),
+    erstelleTaskDaten("task-soon-5", "bucket-soon", 4, "Weinfest"),
+
+    erstelleTaskDaten("task-kids-1", "bucket-kids", 0, "Freizeitpark"),
+    erstelleTaskDaten("task-kids-2", "bucket-kids", 1, "Freizeitpark"),
+    erstelleTaskDaten("task-kids-3", "bucket-kids", 2, "Freizeitpark"),
+    erstelleTaskDaten("task-kids-4", "bucket-kids", 3, "Freizeitpark"),
+    erstelleTaskDaten("task-kids-5", "bucket-kids", 4, "Freizeitpark")
+];                                                                                  //A8. Sämtliche Aufrufe von erstelleTaskDaten() sind abgeschlossen.
+                                                                                        //Das taskArray enthält jetzt 20 eigenständige Datenobjekte.
+                                                                                        //Im Quellcode stehen weiterhin die Funktionsaufrufe.
+                                                                                        //Im Arbeitsspeicher enthält das Array jedoch deren Rückgabewerte.
+                                                                                        //taskArray[0] enthält das erste Datenobjekt.
+                                                                                        //taskArray[1] enthält das zweite Datenobjekt usw.
+                                                                                        //Bis hierhin wurde noch kein einziger Task im HTML erzeugt.
+                                                                                        //Gespeicherte Nutzereingaben wurden ebenfalls noch nicht geladen.
+                                                                                        //Gib das vollständige Array an die aufrufende Stelle zurück.
+                                                                                        //Rücksprung zu appData.tasks.
+}
+                                                                                
+function erstelleStandardAppData()                                                  //A3. Erzeuge ein übergeordnetes Datenobjekt für sämtliche Anwendungsdaten.
+{
+    return {                                                                            //Erzeuge ein neues, eigenständiges Datenobjekt.
+
+        version: 1,                                                                     //Versionsnummer der Datenstruktur.
+                                                                                        //Ermöglicht später die Anpassung älterer gespeicherter Daten.
+
+        buckets: erstelleStandardBuckets(),                                             //Rufe die Funktion erstelleStandardBuckets() auf.
+                                                                                        //Sprung zu A4.
+                                                                                        //Übernehme das zurückgegebene Array mit den vier Standard-Buckets.
+
+        tasks: erstelleStandardTasks(),                                                 //Rufe die Funktion erstelleStandardTasks() auf.
+                                                                                        //Sprung zu A5.
+                                                                                        //Übernehme das zurückgegebene Array mit den
+                                                                                        //20 vom Entwickler vorgegebenen Standard-Tasks.
+
+        settings: {}                                                                    //Leeres Objekt für zukünftige Nutzereinstellungen.
+
+    };                                                                                  //Gib das vollständige Datenobjekt an die aufrufende Stelle zurück.
+}
+
+const savedAppData = localStorage.getItem("lymData");                               //A1. Suche im Local Storage nach dem Schlüssel "lymData".
+                                                                                        //Unter diesem Schlüssel sollen zukünftig sämtliche
+                                                                                        //Anwendungsdaten gemeinsam gespeichert werden.
+                                                                                        //Existiert der Schlüssel, wird der gespeicherte Inhalt
+                                                                                        //als Zeichenkette (String) zurückgegeben.
+                                                                                        //Existiert der Schlüssel nicht, wird null zurückgegeben.
+                                                                                        //Speichere den Rückgabewert in savedAppData.
+
+let appData;                                                                        //Deklariere die Variable appData.
+                                                                                    //Zu diesem Zeitpunkt wurde ihr noch kein Wert zugewiesen.
+                                                                                    //Ihr aktueller Wert ist daher undefined.
+
+if (savedAppData === null)                                                          //A2. Prüfe, ob unter dem Schlüssel "lymData" bereits
+{                                                                                       //Anwendungsdaten im Local Storage vorhanden sind.
+    appData = erstelleStandardAppData();                                                //Falls keine Anwendungsdaten vorhanden sind,
+                                                                                        //rufe die Funktion erstelleStandardAppData() auf.
+                                                                                        //Sprung zu A3.
+                                                                                        //Übernehme das zurückgegebene Datenobjekt in appData.
+}
+else
+{
+    try                                                                             //Versuche, die gespeicherten Anwendungsdaten zu laden.
+    {
+        appData = JSON.parse(savedAppData);                                         //Wandle die aus dem Local Storage ausgelesene
+                                                                                    //Zeichenkette wieder in ein JavaScript-Datenobjekt um.
+                                                                                    //Übernehme das Datenobjekt in appData.
+    }
+    catch (error)                                                                   //Falls die Umwandlung fehlschlägt, wird der aufgetretene
+    {                                                                               //Fehler unter dem Parameter error zur Verfügung gestellt.
+        console.error("Fehler beim Laden der Anwendungsdaten:", error);             //Gib die Fehlermeldung in der Konsole aus.
+        alert("Deine gespeicherten Daten konnten nicht geladen werden.");           //Informiere den Nutzer über das Problem.
+        throw error;                                                                //Brich die weitere Ausführung des Skripts bewusst ab.
+    }
+}
+
+function erstelleStandardBuckets()                                                  //A4. Erzeuge die vier vom Entwickler vorgegebenen Standard-Buckets.
+{
+    return [                                                                            //Erzeuge ein neues Array mit vier eigenständigen Datenobjekten.
         {
-            task.querySelector(".task-title").innerHTML = "";               //Der echte html-Text wird gelöscht (nicht nur der sichtbare Text im Falle von innerText), sodass css Code (.task-title:empty::before) greift. Es wir nicht der Speicher und auch nich der sichtbare Text gelöscht, sondern der HTML-Inhalt. Zeilenumbruch zwischen <div> oder vom Browser unsichtbare eingefügte <br> können als "nicht leer" interpretiert werden und der Platzhalter würde nicht angezeigt.
-        }                                                                   //Hier wird sichergestellt, dass vom Browser eingefügte <br> entfernt werden. Wenn User nichts schreibt, soll ein Platzhaltertext im Task-Titel erscheinen. Hier wird also sichergestellt, das Feld wirklich leer ist. Platzhalter wird in css sichtbar gemacht und in html definiert.
+            id: "bucket-life",                                                          //Eindeutige Identifikation des Buckets.
+            title: "Life",                                                              //Angezeigter Name des Buckets.
+            color: "life",                                                              //Farbzuordnung des Buckets.
+            order: 0                                                                    //Horizontale Sortierposition des Buckets.
+        },
+        {
+            id: "bucket-year",
+            title: "Year",
+            color: "year",
+            order: 1
+        },
+        {
+            id: "bucket-soon",
+            title: "Soon",
+            color: "soon",
+            order: 2
+        },
+        {
+            id: "bucket-kids",
+            title: "Kids",
+            color: "kids",
+            order: 3
+        }
+    ];                                                                  //Gib das vollständige Array an die aufrufende Stelle zurück.
+                                                                        //Der Funktionsaufruf wird gedanklich durch seinen Rückgabewert ersetzt.
+}
 
-    //DATE
-    //####
+appData.tasks.forEach(erstelleUndPlatziereTask);                            //2. Gehe durch das gesamte in appData enthaltene Task-Array und
+                                                                                // führe für jedes darin enthaltene Datenobjekt die Funktion
+                                                                                // erstelleUndPlatziereTask() aus.                              
+                                                                                // Die Anzahl der Funktionsaufrufe entspricht der Anzahl der im taskArray enthaltenen Datenobjekte.
+                                                                                // Sinngemäß
+                                                                                // erstelleUndPlatziereTask(taskArray[0]);
+                                                                                // erstelleUndPlatziereTask(taskArray[1]);      
+                                                                            //22 Damit ist der erste Durchlauf vollständig abgeschlossen.
+                                                                                // forEach() nimmt sich nun das nächste Datenobjekt aus dem Array:
+                                                                                // taskArray[1]
+                                                                                // Der gesamte Ablauf beginnt erneut.  
+                                                                                                                                    
+                                                                                //Das Array bestimmt die Anzahl, das Datenobjekt bestimmt den Inhalt, das Template bestimmt den Aufbau und die Bucket-ID bestimmt die Zugehörigkeit.
 
-    if (savedTaskDate !== null && savedTaskDate !== "")
-    {
-        task.querySelector(".date span").innerText = formatiereDatumFuerAnzeige(savedTaskDate);             //hier wird in HTML gespeichert, nicht in das Eingabefeld, daher "innerText" und nicht "value"
-    }                                                                                                       //".date span" und nicht ".date" da nur Text und nicht auch Icon ersetzt werden soll
-    else
-    {
-        task.querySelector(".date span").innerText = "";
-    }
-
-    //LOCATION
-    //########
-
-    if (savedTaskLocation !== null && savedTaskLocation.trim() !== "")
-    {
-        task.querySelector(".location span").innerText = savedTaskLocation; 
-    }
-}   
-tasks.forEach(initialisiereTasks);
-
+const tasks = document.querySelectorAll(".task");                           //Suche alle zuvor erzeugten Task-Karten auf der Seite und speichere sie als NodeList unter tasks.
+const taskTitles = document.querySelectorAll(".task-title");                //Suche alle zuvor erzeugten Task-Titel auf der Seite und speichere sie als NodeList unter taskTitles.
+                                                                        
 //COUNTDOWN
 //######### 
 
@@ -184,14 +424,20 @@ function countdownZaehler(task)
         return;
     }
 
-    const taskDate = new Date(formatiereDatumFuerInternenSpeicher(taskDateText));               //"23.05.2026" wird zu "2026-05-23", und wird mit new Date() aus Text zum Date-Objekt, das man für die Differenzbildung benötigt. Nur new Date() erzeugt das heutige Datum 
+    const taskDate = new Date(formatiereDatumFuerInternenSpeicher(taskDateText) + "T00:00:00");    //Ergänze das Datum um die Uhrzeit 00:00:00.
+                                                                                                   //Dadurch interpretiert JavaScript das Datum in der lokalen Zeitzone.
+                                                                                                   //"23.05.2026" wird zu "2026-05-23", und wird mit new Date() aus Text zum Date-Objekt, das man für die Differenzbildung benötigt. Nur new Date() erzeugt das heutige Datum 
     const dateToday = new Date();
     
     const timeRemaining_ms = taskDate - dateToday;
     const timeRemaining_s = Math.ceil(timeRemaining_ms/1000);
     const timeRemaining_min = Math.ceil(timeRemaining_ms/1000/60);
     const timeRemaining_h = Math.ceil(timeRemaining_ms/1000/60/60);
-    const timeRemaining_day = Math.ceil(timeRemaining_ms/1000/60/60/24);
+    const zielTag = Date.UTC(taskDate.getFullYear(), taskDate.getMonth(), taskDate.getDate());      //Ermittle Jahr, Monat und Tag des Zieldatums ohne Uhrzeit.
+    const heute = Date.UTC(dateToday.getFullYear(), dateToday.getMonth(), dateToday.getDate());     //Ermittle Jahr, Monat und Tag des heutigen Datums ohne Uhrzeit.
+
+    const timeRemaining_day = (zielTag - heute) / 86400000;                                         //Berechne die Differenz der Kalendertage.
+                                                                                                    //86400000 = Millisekunden eines Tages (1000*60*60*24).
 
     if(timeRemaining_day === 0)
         {
@@ -201,6 +447,10 @@ function countdownZaehler(task)
             {
                 task.querySelector(".countdown span").innerText = " VORBEI";
             }
+            else if(timeRemaining_day === 1)
+            {
+                task.querySelector(".countdown span").innerText = "1 Tag";                      //Bei einem verbleibenden Tag die Einzahl verwenden.
+            }                
                 else
                 {
                     task.querySelector(".countdown span").innerText = timeRemaining_day + " Tage";
@@ -211,7 +461,7 @@ function aktualisiereZaehler()
 {
     tasks.forEach(countdownZaehler);
 
-}aktualisiereZaehler();                                                                         //wichtig für erste Ausführung zum Zeitpunkt t = 0 s.
+}
 setInterval(aktualisiereZaehler, 1000);                                                         //führt ab der ersten Sekunde, jede weitere s aus.
 
 //#################
@@ -249,7 +499,7 @@ document.querySelector("#modalDate").contentEditable = false;
 //MODAL ÖFFNEN UND TEXT VON TASK TITLE IN MODAL LADEN
 //###################################################
 
-function durchlaufeTasks(task, index)
+function durchlaufeTasks(task)
 { 
     let mouseDownBeginnImTaskTitel = false;
     let mouseUpEndeImTaskTitel = false;
@@ -272,7 +522,7 @@ function durchlaufeTasks(task, index)
         if(mouseDownBeginnImTaskTitel || mouseUpEndeImTaskTitel)                                    //wenn der Mausvorgang im Titel begonnen oder im Titel geendet hat, öffne das Modal nicht
         {
             mouseDownBeginnImTaskTitel = false; 
-            mouseUpEndeImTasktiel = false; 
+            mouseUpEndeImTaskTitel = false;                                                         //Setze die Information über das Ende des Mausklicks im Task-Titel zurück.
             return;                                                                                 //Verlässt Funktion
         }   
         
@@ -280,7 +530,6 @@ function durchlaufeTasks(task, index)
         //##################################################
                                                                             
         currentTask = task;                                                                         //aktuellen Task speichern, um bei einer Eingabe im Modal diese in den richtigen Task zu speichern 
-        currentIndex = index;                                                                       //aktuellen Index speichern, um richtigen StorageKey zu setzen.
 
         uebertrageTaskDatenInModal();  
 
@@ -292,50 +541,39 @@ function durchlaufeTasks(task, index)
     function uebertrageTaskDatenInModal()                                               
                                                                             
     {                                                             
+        const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(currentTask);                        //Ermittle anhand der Task-ID das Datenobjekt des aktuell geöffneten Tasks.
+                                                                                                    //Die Referenz auf dieses Datenobjekt steht anschließend innerhalb
+                                                                                                    //der gesamten Funktion zur Verfügung.
         //TITLE
         //#####
 
-        if(task.querySelector(".task-title").innerText.trim() !== "")
-        {
-            modalTitle.innerText = task.querySelector(".task-title").innerText;                     //Ansonsten greift CSS Z:554 und zeigt Platzhalter an
-        }else                                                                                       //CSS prüft, ob innerText leer ist, darum hier die Absicherung gegen unbeabsichtigten Inhalt über trim()
-        {
-            modalTitle.innerHTML = "";
-        }
+        modalTitle.innerText = gefundenesTaskArrayObjekt.title;                                     //Übertrage den hinterlegten Titel aus dem Datenobjekt in das Modal.
+                                                                                                    //Ist kein Titel hinterlegt, wird ein leerer String übertragen.
+                                                                                                    //Dadurch wird der bisherige Inhalt entfernt und der CSS-Placeholder sichtbar.
          
         //LOCATION
         //########
         
-        modalLocation.value = task.querySelector(".location span").innerText;                       //bei Inputfeldern braucht es keinen CSS-Befehl, da hier direkt der HTML-Platzhalter greift, sollte keine User-Eingabe bestehen.
-                                                                                                    //bei Inputfeldern gibt es kein <br>-Problem, darum innerHTML = ""; nich nötig. 
-                                                                                                    //die Bereinigung von Leerzeichen geschiet bereits beim Rückspeichern vom Modal in den Task, daurm beim Öffnen und Laden aus dem Task nicht mehr nötig, da bereits sauber.
-                                                                                                    //span, um gezielt nur den Text auszulesen oder zu beschreiben. Das SVG bleibt davon unberührt. Vor allem beim Beschreiben wichtig, sodass das svg nicht überschrieben und gelöscht wird.
+        modalLocation.value = gefundenesTaskArrayObjekt.location;                                   //Übertrage den hinterlegten Ort aus dem Datenobjekt in das Modal.
          
         //DATE
         //####
 
-        modalDate.value = formatiereDatumFuerInternenSpeicher(task.querySelector(".date span").innerText);
+        modalDate.value = gefundenesTaskArrayObjekt.date;                                           //Übertrage das Datum aus dem Datenobjekt in das Datumsfeld des Modals.
+                                                                                                    //Das Datum liegt bereits im internen Format YYYY-MM-DD vor.
+                                                                                                    //Eine erneute Formatierung ist daher nicht erforderlich.
 
         placeholderModalDateHidden();
         
         //LINK
         //####
 
-        const storageKeys = definiereStorageKeys(currentIndex); 
-        const savedTaskLink = localStorage.getItem(storageKeys.taskLinkStorageKey);                 //beim Lesen (getItem) vom localStorage nur Key übergeben, beim Schreiben, also setItem den Key und den Wert. Beim Lesen kann ja nur der gespeicherte Wert ausgelesen werden. Keine Angabe nötig.
-
-        if(savedTaskLink !== null && savedTaskLink.trim() !== "")
-        {
-            modalLink.value = savedTaskLink;
-        }else
-        {
-            modalLink.value = "";
-        }
+        modalLink.value = gefundenesTaskArrayObjekt.link;                                           //Übertrage den im taskArray hinterlegten Link in das Modal.
         
         //MODAL-CHECKLIST-VISIT
         //#####################
 
-        const savedChecklistVisits = JSON.parse(localStorage.getItem(storageKeys.checkVisitStorageKey));
+        const savedChecklistVisits = gefundenesTaskArrayObjekt.checkVisit;                          //Hole das vollständige Visit-Array aus dem Datenobjekt des geöffneten Tasks.
         
         function initialisiereChecklistVisit(savedChecklistVisit, iChecklist)
         {
@@ -355,25 +593,26 @@ function durchlaufeTasks(task, index)
                 document.querySelector(".checkVisitContent").append(checklistVisit);
             }
 
-            steuereCheckVisitButton ();
-            //checklistVisitArray[iChecklist] = savedChecklistVisit;   
-                                                                                                  
-        }if(savedChecklistVisits !== null && savedChecklistVisits.length > 0)
-         {
-            const checklistVisitsDOM = document.querySelectorAll(".checklistVisit");
+        }
 
-            function loescheDOMChecklistVisit(checklistVisitDOM)
-            {
-                checklistVisitDOM.remove();
-            }checklistVisitsDOM.forEach(loescheDOMChecklistVisit);
-            
-            savedChecklistVisits.forEach(initialisiereChecklistVisit);
-         }   
+        const checklistVisitsDOM = document.querySelectorAll(".checklistVisit");                //Ermittle alle aktuell im DOM vorhandenen Visit-Elemente.
+
+        function loescheDOMChecklistVisit(checklistVisitDOM)
+        {
+            checklistVisitDOM.remove();                                                         //Entferne das jeweilige Checklistenelement aus dem DOM.
+        }
+        checklistVisitsDOM.forEach(loescheDOMChecklistVisit);                                   //Entferne sämtliche bisherigen Visit-Elemente unabhängig
+                                                                                                //davon, ob der neu geöffnete Task Einträge besitzt.
+
+        savedChecklistVisits.forEach(initialisiereChecklistVisit);                              //Erzeuge für jedes gespeicherte Datenobjekt ein Checklistenelement.
+                                                                                                //Bei einem leeren Array wird die Funktion keinmal ausgeführt.
+
+        steuereCheckVisitButton();                                                              //Aktualisiere den Erledigt-Button nach vollständiger Initialisierung.
 
          //MODAL-CHECKLIST-TO DO
         //#####################
 
-        const savedChecklistToDos = JSON.parse(localStorage.getItem(storageKeys.checkToDoStorageKey));
+                const savedChecklistToDos = gefundenesTaskArrayObjekt.checkToDo;                //Hole das vollständige ToDo-Array aus dem Datenobjekt des geöffneten Tasks.
         
         function initialisiereChecklistToDo(savedChecklistToDo, iChecklist)
         {   
@@ -393,20 +632,21 @@ function durchlaufeTasks(task, index)
                 document.querySelector(".checkToDoContent").append(checklistToDo);
             }
 
-            steuereCheckToDoButton ();
-            //checklistToDoArray[iChecklist] = savedChecklistToDo;   
-                                                                                                  
-        }if(savedChecklistToDos !== null && savedChecklistToDos.length > 0)
-         {
-            const checklistToDosDOM = document.querySelectorAll(".checklistToDo");
+        }
 
-            function loescheDOMChecklistToDo(checklistToDoDOM)
-            {
-                checklistToDoDOM.remove();
-            }checklistToDosDOM.forEach(loescheDOMChecklistToDo);
-            
-            savedChecklistToDos.forEach(initialisiereChecklistToDo);
-         }   
+        const checklistToDosDOM = document.querySelectorAll(".checklistToDo");                  //Ermittle alle aktuell im DOM vorhandenen ToDo-Elemente.
+
+        function loescheDOMChecklistToDo(checklistToDoDOM)
+        {
+            checklistToDoDOM.remove();                                                          //Entferne das jeweilige Checklistenelement aus dem DOM.
+        }
+        checklistToDosDOM.forEach(loescheDOMChecklistToDo);                                     //Entferne sämtliche bisherigen ToDo-Elemente unabhängig
+                                                                                                //davon, ob der neu geöffnete Task Einträge besitzt.
+
+        savedChecklistToDos.forEach(initialisiereChecklistToDo);                                //Erzeuge für jedes gespeicherte Datenobjekt ein Checklistenelement.
+                                                                                                //Bei einem leeren Array wird die Funktion keinmal ausgeführt.
+
+        steuereCheckToDoButton();                                                               //Aktualisiere den Erledigt-Button nach vollständiger Initialisierung.
 
         //MODAL OEFFNEN
         //#############
@@ -415,7 +655,7 @@ function durchlaufeTasks(task, index)
     };                                                                      
     
 };
-tasks.forEach(durchlaufeTasks);                                             //forEach übergibt nacheinander Listenelemente von tasks an die Funktion
+tasks.forEach(durchlaufeTasks);                                                 //forEach übergibt nacheinander Listenelemente von tasks an die Funktion
 
 //########################################
 //MODAL EDITIERUNGEN IN TASK RÜCKSPEICHERN
@@ -426,7 +666,16 @@ tasks.forEach(durchlaufeTasks);                                             //fo
 
 function speichereModalTitleInTask()
 {
-    currentTask.querySelector(".task-title").innerText = modalTitle.innerText;
+    bereinigeLeerenTitel(modalTitle);                                           //Bereinige den Modal-Titel vor der Übertragung in den Task.
+
+    const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(currentTask);        //Ermittle das Datenobjekt des aktuell geöffneten Tasks.
+    gefundenesTaskArrayObjekt.title = modalTitle.innerText;                     //Übertrage den aktuellen Modal-Titel unmittelbar in das taskArray.
+
+    currentTask.querySelector(".task-title").innerText = modalTitle.innerText;  //Übertrage den Modal-Titel in die sichtbare Taskkarte.
+    speichereAppData();                                                             //Rufe die zentrale Speicherfunktion auf.
+                                                                                    //Das zuvor eingegebene Datum ist bereits im zugehörigen
+                                                                                    //Task-Datenobjekt innerhalb von appData enthalten.
+                                                                                    //Sprung zu S1.
 }
 modalTitle.addEventListener("input", speichereModalTitleInTask);
 
@@ -435,7 +684,13 @@ modalTitle.addEventListener("input", speichereModalTitleInTask);
 
 function speichereModalLocationInTask()
 {
+    const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(currentTask);            //Ermittle das Datenobjekt des aktuell geöffneten Tasks.
+    gefundenesTaskArrayObjekt.location = modalLocation.value;                       //Übertrage den aktuellen Ort in das taskArray.
     currentTask.querySelector(".location span").innerText = modalLocation.value;
+    speichereAppData();                                                             //Rufe die zentrale Speicherfunktion auf.
+                                                                                    //Das zuvor eingegebene Datum ist bereits im zugehörigen
+                                                                                    //Task-Datenobjekt innerhalb von appData enthalten.
+                                                                                    //Sprung zu S1.
 }
 modalLocation.addEventListener("input", speichereModalLocationInTask);
 
@@ -444,7 +699,13 @@ modalLocation.addEventListener("input", speichereModalLocationInTask);
 
 function speichereModalDateInTask()
 {
+    const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(currentTask);            //Ermittle das Datenobjekt des aktuell geöffneten Tasks.
+    gefundenesTaskArrayObjekt.date = modalDate.value;                               //Übertrage das Datum im internen Format YYYY-MM-DD in das taskArray.
     currentTask.querySelector(".date span").innerText = formatiereDatumFuerAnzeige(modalDate.value); 
+    speichereAppData();                                                             //Rufe die zentrale Speicherfunktion auf.
+                                                                                    //Das zuvor eingegebene Datum ist bereits im zugehörigen
+                                                                                    //Task-Datenobjekt innerhalb von appData enthalten.
+                                                                                    //Sprung zu S1.
 }
 modalDate.addEventListener("input", speichereModalDateInTask);
 
@@ -460,12 +721,22 @@ modalDate.addEventListener("input", aktualisiereZaehler);
 //TASK
 //####
 
-function taskTitlesEditierenUndSpeichern (taskTitle, index)                                                                          
+function taskTitlesEditierenUndSpeichern (taskTitle)                                                                          
 {   
-    const storageKeys = definiereStorageKeys(index);               
+    const taskDOM = taskTitle.closest(".task");                                         //Gehe vom Titel nach oben zum zugehörigen Task.
+    
+    const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(taskDOM);                    //Rufe die Funktion findeTaskArrayObjekt auf und übergebe das HTML-Element taskDOM.
+                                                                                        //Speichere die zurückgegebene Referenz auf das gefundene Datenobjekt.    
     function speichereTaskTitleAenderungen()                                            //(), die Funktion erwartet keine Eingabewerte                                                                                                                                      
     {
-        localStorage.setItem(storageKeys.taskTitleStorageKey, taskTitle.innerText);     //setItem = speichere etwas                                                                       
+        bereinigeLeerenTitel(taskTitle);                                                //Bereinige den Task-Titel vor dem Speichern.
+        gefundenesTaskArrayObjekt.title = taskTitle.innerText;                          //Übertrage den aktuellen Titel in das gefundene Datenobjekt.
+                                                                                            //Durch die Referenz wird unmittelbar das Originalobjekt im
+                                                                                            //taskArray verändert. Ein Zurückschreiben ist nicht erforderlich.
+        speichereAppData();                                                             //Rufe die zentrale Speicherfunktion auf.
+                                                                                        //Der zuvor eingegebene Link ist bereits im zugehörigen
+                                                                                        //Task-Datenobjekt innerhalb von appData enthalten.
+                                                                                        //Sprung zu S1.                                                                       
     }
     taskTitle.addEventListener("input", speichereTaskTitleAenderungen);                 //"input" = User-Eingabe ist Trigger, um Funktion auszulösen. Funktion erst auslößen, wenn Inhalt verändert wurde
 }                                                                                       //!!!!Ein EventListener merkt sich innerhalb einer forEach Funktion immer seine Umgebung in der er erstellt wurde. Im ersten Durchlauf merkt er sich den Wert des entsprechenden Tasks und den zugehörigen StorageKey. Bei einer Eingabe wird genau der EventListener zum passenden Task aktiv und nutzt seine gemerkten Werte.
@@ -474,43 +745,18 @@ taskTitles.forEach(taskTitlesEditierenUndSpeichern);                            
 //MODAL
 //#####
 
-//MODAL-TITLE
-//##########
-
-function speichereModalTitleAenderungen()
-{
-    const storageKeys = definiereStorageKeys(currentIndex);
-    localStorage.setItem(storageKeys.taskTitleStorageKey, modalTitle.innerText);
-}
-modalTitle.addEventListener("input", speichereModalTitleAenderungen); 
-
-//LOCATION
-//########
-
-function speichereModalLocationAenderungen()
-{
-    const storageKeys = definiereStorageKeys(currentIndex);
-    localStorage.setItem(storageKeys.taskLocationStorageKey, modalLocation.value);
-}
-modalLocation.addEventListener("input", speichereModalLocationAenderungen);
-
-//DATE
-//####
-
-function speichereModalDateAenderungen()
-{
-    const storageKeys = definiereStorageKeys(currentIndex);
-    localStorage.setItem(storageKeys.taskDateStorageKey, modalDate.value);
-}
-modalDate.addEventListener("input", speichereModalDateAenderungen);
-
 //LINK
 //####
 
 function speichereModalLinkAenderungen()
 {
-    const storageKeys = definiereStorageKeys(currentIndex);
-    localStorage.setItem(storageKeys.taskLinkStorageKey, modalLink.value);
+    const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(currentTask);            //Ermittle das Datenobjekt des aktuell geöffneten Tasks.
+    gefundenesTaskArrayObjekt.link = modalLink.value;                               //Übertrage den aktuellen Link in das taskArray.
+
+    speichereAppData();                                                             //Rufe die zentrale Speicherfunktion auf.
+                                                                                    //Der zuvor eingegebene Link ist bereits im zugehörigen
+                                                                                    //Task-Datenobjekt innerhalb von appData enthalten.
+                                                                                    //Sprung zu S1.
 }
 modalLink.addEventListener("input", speichereModalLinkAenderungen);
 
@@ -518,6 +764,18 @@ modalLink.addEventListener("input", speichereModalLinkAenderungen);
 //#########
 
 //CHECKLIST VISIT
+
+function pruefeChecklistTexteingabe(event)
+{
+    if (event.target.classList.contains("checklistVisitText"))                      //Prüfe, ob die Eingabe aus einem Textfeld der Visit-Checkliste stammt.
+    {
+        speichereAlleChecklistVisits();                                             //Speichere sämtliche Visit-Elemente im taskArray und Local Storage.
+    }
+    else if (event.target.classList.contains("checklistToDoText"))                  //Prüfe, ob die Eingabe aus einem Textfeld der ToDo-Checkliste stammt.
+    {
+        speichereAlleChecklistToDos();                                              //Speichere sämtliche ToDo-Elemente im taskArray und Local Storage.
+    }
+}
 
 function speichereAlleChecklistVisits()
 {
@@ -537,14 +795,19 @@ function speichereAlleChecklistVisits()
 
         //console.log(checklistVisitArray);
 
-    const storageKeys = definiereStorageKeys(currentIndex);                                             //StorageKeys sind alle Schlüssel
-        //console.log(storageKeys);
-    localStorage.setItem(storageKeys.checkVisitStorageKey, JSON.stringify(checklistVisitArray));        //Speichere das checklistVisitArray in checkVisitStorageKey der Teil von storageKeys ist 
+    const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(currentTask);                                //Ermittle das Datenobjekt des aktuell geöffneten Tasks.
+    gefundenesTaskArrayObjekt.checkVisit = checklistVisitArray;                                         //Übertrage das vollständige Array aller Visit-Checklistenelemente
+                                                                                                        //in das zugehörige Datenobjekt im taskArray.
+
+        speichereAppData();                                                             //Rufe die zentrale Speicherfunktion auf.
+                                                                                                        //Das zuvor aktualisierte checklistVisitArray ist bereits
+                                                                                                        //im zugehörigen Task-Datenobjekt innerhalb von appData enthalten.
+                                                                                                        //Sprung zu S1.
 }
 
 //CHECKLIST VISIT TEXT
 
-checkVisitScrollArea.addEventListener("input", speichereAlleChecklistVisits);//speichereAlleChecklistVisits();
+checkVisitScrollArea.addEventListener("input", pruefeChecklistTexteingabe);
 
 
 //CHECKLIST TO DO
@@ -565,16 +828,20 @@ function speichereAlleChecklistToDos()
         };
     }aktuelleChecklistToDos.forEach(uebertrageChecklistToDoInArray);
 
-        //console.log(checklistVisitArray);
+    const gefundenesTaskArrayObjekt = findeTaskArrayObjekt(currentTask);                            //Ermittle das Datenobjekt des aktuell geöffneten Tasks.
+    gefundenesTaskArrayObjekt.checkToDo = checklistToDoArray;                                       //Übertrage das vollständige Array aller ToDo-Checklistenelemente
+                                                                                                    //in das zugehörige Datenobjekt im taskArray.
 
-    const storageKeys = definiereStorageKeys(currentIndex);                                             //StorageKeys sind alle Schlüssel
-        //console.log(storageKeys);
-    localStorage.setItem(storageKeys.checkToDoStorageKey, JSON.stringify(checklistToDoArray));        //Speichere das checklistVisitArray in checkVisitStorageKey der Teil von storageKeys ist 
+    speichereAppData();                                                                             //Rufe die zentrale Speicherfunktion auf.
+                                                                                                    //Das zuvor aktualisierte checklistToDoArray ist bereits
+                                                                                                    //im zugehörigen Task-Datenobjekt innerhalb von appData enthalten.
+                                                                                                    //Speichere sämtliche Anwendungsdaten im Local Storage.
+                                                                                                    //Sprung zu S1. 
 }
 
 //CHECKLIST VISIT TEXT
 
-checkToDoScrollArea.addEventListener("input", speichereAlleChecklistToDos);
+checkToDoScrollArea.addEventListener("input", pruefeChecklistTexteingabe);
 
 
 //###############
@@ -598,7 +865,7 @@ modal.addEventListener("click", (event) =>
         modal.classList.remove("open");                                     //Darum hier eine if-Abfrage auf richtigen Klick erforderlich. Beim "modal Close" = dem X-Button nicht nötig, da er das untergeordnete Element ist.
     }
 
-    mouseDownOnModalBackgrund = false;
+    mouseDownOnModalBackground = false;                                    //Setze die Information über den Beginn des Mausklicks zurück.
 });
 
 document.addEventListener("keydown", (event) =>
@@ -1093,36 +1360,45 @@ function bewegePointer(event)
 
 function beendePointer ()
 {
-    if (newChecklistShadow !== null && startDrag !== null)
+    if (startDrag === null)                                         //Prüfe, ob überhaupt ein Drag-Vorgang gestartet wurde.
+    {
+        return;                                                     //Falls kein Drag gestartet wurde, verlasse die Funktion sofort.
+    }                                                               //Verhindert, dass bei jedem beliebigen Loslassen der Maustaste
+                                                                    //beide Checklisten unnötig gespeichert werden.
+
+    if (newChecklistShadow !== null)
     {
         newChecklistShadow.replaceWith(startDrag);                  //ersetzt den Schatten durch das Originalelement. Ausschließliches zurückholen inden sichtbaren Bereich, würde das Element an seine alte Stelle zurückbringen
     }
 
-    if (startDrag !== null)
-    {
-        startDrag.classList.remove("checklistDragAktiv");           //Originalelement in den sichtbaen Bereich zurückholen
+    startDrag.classList.remove("checklistDragAktiv");               //Originalelement in den sichtbaen Bereich zurückholen
 
-        const checklistVisitsContent = checkVisitContent.querySelectorAll(".checklistVisit");
-        const checklistVisitsDoneInner= checkVisitDoneInner.querySelectorAll(".checklistVisit");
+    const checklistVisitsContent = checkVisitContent.querySelectorAll(".checklistVisit");
+    const checklistVisitsDoneInner= checkVisitDoneInner.querySelectorAll(".checklistVisit");
 
-        const checklistToDosContent = checkToDoContent.querySelectorAll(".checklistToDo");
-        const checklistToDosDoneInner= checkToDoDoneInner.querySelectorAll(".checklistToDo");
+    const checklistToDosContent = checkToDoContent.querySelectorAll(".checklistToDo");
+    const checklistToDosDoneInner= checkToDoDoneInner.querySelectorAll(".checklistToDo");
 
-        checklistVisitsContent.forEach(vergebeChecklistVisitReihenfolge);                                
-        checklistVisitsDoneInner.forEach(vergebeChecklistVisitReihenfolge); 
+    checklistVisitsContent.forEach(vergebeChecklistVisitReihenfolge);                                
+    checklistVisitsDoneInner.forEach(vergebeChecklistVisitReihenfolge); 
 
-        checklistToDosContent.forEach(vergebeChecklistToDoReihenfolge);                                
-        checklistToDosDoneInner.forEach(vergebeChecklistToDoReihenfolge); 
-    }
+    checklistToDosContent.forEach(vergebeChecklistToDoReihenfolge);                                
+    checklistToDosDoneInner.forEach(vergebeChecklistToDoReihenfolge); 
 
     if (dragPreview !== null)
     {
-        dragPreview.remove();                                           //Prieview entfernen
+        dragPreview.remove();                                       //Prieview entfernen
         dragPreview = null;
     }
 
-    speichereAlleChecklistVisits();
-    speichereAlleChecklistToDos();
+    if (startDrag.classList.contains("checklistVisit"))             //Prüfe, ob das ursprünglich gegriffene Element zur Visit-Checkliste gehört.
+    {
+        speichereAlleChecklistVisits();                             //Speichere ausschließlich die Visit-Checkliste.
+    }
+    else if (startDrag.classList.contains("checklistToDo"))         //Prüfe, ob das ursprünglich gegriffene Element zur ToDo-Checkliste gehört.
+    {
+        speichereAlleChecklistToDos();                              //Speichere ausschließlich die ToDo-Checkliste.
+    }
 
     dragOffsetX = null;
     dragOffsetY = null;
